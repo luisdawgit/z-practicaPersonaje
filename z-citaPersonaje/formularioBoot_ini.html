@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+  </head>
+
+  <body>
+    <!-- 
+      -->
+    <p>
+      Escribe algo y php lo valida <br />
+      y lo muestra debajo
+    </p>
+    <form method="POST" id="formucita">
+      <input type="text" id="textoInput" />
+      <br />
+      <!-- <select name="clan">
+        <option checked="true" value="caitiff">Elige un clan</option>
+      </select> -->
+      <br />
+      <input type="submit" value="enviar" name="enviar" />
+    </form>
+  </body>
+  <script>
+    let cuerpo = document.body;
+    let resultado = document.createElement("p");
+    resultado.textContent = "XXXXXX";
+    cuerpo.append(resultado);
+
+    //----------------------------------------
+    let formucita = document.getElementById("formucita");
+    let textoInput = document.getElementById("textoInput");
+    let xhr = new XMLHttpRequest();
+
+    formucita.addEventListener("submit", sacarDatos);
+
+    function sacarDatos(e) {
+      e.preventDefault();
+      let text = textoInput.value;
+      let fichero = "./formularioBoot.php";
+
+      xhr.open("POST", fichero); //"GET", //"POST",
+      //xhr.responseType = "php";
+      xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+      xhr.send("datotexto=" + text); //+"&key2=valor2"
+
+      xhr.onload = function () {
+        if (xhr.status != 200) {
+          resultado.textContent = `Error ${xhr.status}: ${xhr.statusText}`;
+        } else {
+          resultado.textContent = xhr.response;
+        }
+      };
+    }
+    //-----------------------------------------
+  </script>
+</html>

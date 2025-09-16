@@ -1,0 +1,13 @@
+{
+  "desconocidos": ["caitiff"],
+  "potencia": ["brujah", "nosferatu"],
+  "fortaleza": ["ventrue", "gangrel"],
+  "protean": ["gangrel"],
+  "animalismo": ["nosferatu", "gangrel"],
+  "presencia": ["brujah", "toreador", "ventrue"],
+  "celeridad": ["brujah", "toreador"],
+  "dominacion": ["ventrue", "malkavian", "tremere"],
+  "ofuscacion": ["nosferatu", "malkavian"],
+  "auxpex": ["toreador", "malkavian", "tremere"],
+  "taumaturgia": ["tremere"]
+}

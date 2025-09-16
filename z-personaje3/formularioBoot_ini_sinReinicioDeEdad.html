@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+  </head>
+
+  <body>
+    <!-- 
+      -->
+    <br />
+    <p>Crea un nuevo personaje <br />o consulta personajes guardados</p>
+    <button>Consultar personajes</button>
+    <br />
+    <br />
+    <p>
+      Elige la edad de tu personaje
+      <br />y un clan de la lista.<br />
+    </p>
+    <form
+      action="procesarDatos.php"
+      method="POST"
+      name="formuPersonaje"
+      id="formuPersonaje"
+    >
+      <label>Nombre</label>
+      <input type="text" id="nombre" name="nombre" />
+      <!---->
+      <div>
+        <label>Cachorro</label>
+        <input type="radio" name="edad" value="cachorro" checked="true" />
+        <label>Neonato</label>
+        <input type="radio" name="edad" value="neonato" />
+        <label>Ancillae</label>
+        <input type="radio" name="edad" value="acillae" />
+      </div>
+      <br />
+      <select name="clan" id="clan">
+        <option checked="true" value="caitiff">Elige un clan</option>
+      </select>
+      <br />
+      <br />
+      <input type="submit" value="enviar" name="enviar" />
+    </form>
+  </body>
+  <script>
+    let fd;
+    let lista_clanes;
+    let lista_disciplinasEnClanes;
+    let clanselect;
+    let clanElegido;
+    let resultado;
+
+    let clanMostrado = false;
+    let experiencia = 5;
+    let repartido = 0;
+    let restantes = experiencia - repartido;
+
+    let contadorRestantes;
+    let inputDisci;
+
+    let nuevaConbinacion = new Set(); //---
+    let listaCheckbox = [];
+    let confirmarBoton;
+
+    document.addEventListener("DOMContentLoaded", async function () {
+      let cuerpo = document.body;
+      resultado = document.createElement("div");
+      disciplinas = document.createElement("div");
+      contadorRestantes = document.createElement("div");
+      resultado.innerHTML = "";
+      contadorRestantes.innerHTML = "";
+      //------------------------------------
+      let formuPersonaje = document.getElementById("formuPersonaje");
+      clanselect = document.getElementById("clan");
+      formuPersonaje.append(resultado, contadorRestantes, disciplinas);
+      // cuerpo.append(resultado, contadorRestantes, disciplinas);
+
+      radiolista = document.querySelectorAll("input[type='radio']");
+      lista_disciplinasEnClanes = await sacarDatos(
+        "./disciplinasEnClanes.json"
+      );
+      lista_clanes = await sacarClanes(lista_disciplinasEnClanes);
+      llenarSelectClanes();
+      clanselect.addEventListener("change", mostrarClanElegido);
+
+      formuPersonaje.addEventListener("change", edad);
+      // formuPersonaje.addEventListener("submit", validarFormu);
+    });
+    //----------------------------------------
+    async function sacarDatos(ruta) {
+      let opciones = {
+        method: "POST",
+      };
+      let fichero = ruta;
+      try {
+        let response = await fetch(fichero); //, opciones
+        if (!response.ok) {
+          throw new Error(
+            "Error: No se bajo el archivo-" +
+              response.status +
+              "-" +
+              response.statusText
+          );
+        }
+        return await response.json(); //TIPO de respuesta
+        console.log(data);
+      } catch (error) {
+        resultado.textContent = "Error: " + error;
+      }
+    }
+
+    //-----------------------------------------
+    async function sacarClanes(listaX) {
+      lista_clanesPre = new Set();
+      let listaXvalues = Object.values(listaX);
+      listaXvalues.forEach((item) => {
+        item.forEach((item2) => {
+          lista_clanesPre.add(item2);
+        });
+      });
+      return lista_clanesPre;
+    }
+
+    function llenarSelectClanes() {
+      lista_clanes.forEach((item) => {
+        console.log(item);
+        let optionclan = document.createElement("option");
+        optionclan.value = item;
+        optionclan.textContent = item;
+        clanselect.append(optionclan);
+      });
+    }
+
+    function mostrarClanElegido(e) {
+      if (e) {
+        //.....Encapsular como funcion de limpieza de div discliplinas
+        disciplinas.innerHTML = "";
+        repartido = 0;
+        resultado.innerHTML =
+          "<br><br>Reparte " + experiencia + " puntos en disciplinas.";
+        contadorRestantes.innerHTML =
+          "Te quedan " + "[" + restantes + "]" + " puntos<br>";
+        //.....
+
+        clanElegido = e.target.value;
+
+        if (clanElegido == "caitiff") {
+          mostrarTodasDisciplinas();
+          confirmarBoton.addEventListener("click", mostrarDisciplinasCaitiff);
+          //Meter dentro de mostrarTodasDisciplinas();
+        } else {
+          mostrarDisciplinasClasicas();
+          disciplinas.addEventListener("change", condicionesCampos);
+          //Meter dentro de mostrarDisciplinasClasicas();
+        }
+      } else {
+        clanElegido = clanselect.value;
+      }
+    }
+
+    function mostrarDisciplinasClasicas() {
+      //---
+      //...................
+      let contador = 0;
+      for (let arrProp in lista_disciplinasEnClanes) {
+        lista_disciplinasEnClanes[arrProp].forEach((item) => {
+          if (clanElegido == item) {
+            contador++;
+            labelDisci = document.createElement("label");
+            nivelDis = document.createElement("input");
+            nivelDis.value = 0;
+            disciplinas.append(labelDisci);
+            disciplinas.append(nivelDis);
+            labelDisci.innerHTML += "<br>-" + arrProp + "<br>";
+            nivelDis.name = "disciplinas[" + arrProp + "]"; //arrProp;"d" + contador
+            nivelDis.type = "number";
+          }
+        });
+      }
+      inputDisci = document.querySelectorAll("input[type='number']");
+      clanMostrado = true;
+      //...................
+    }
+
+    function mostrarDisciplinasCaitiff() {
+      guardarDisciplinasCaitiff();
+      disciplinas.addEventListener("change", condicionesCampos);
+      /*Quizas tienes que poner guardarDisciplinasCaitiff()
+      como la funcion de evento en el button
+      y dentro de esta el metodo mostrarDisciplinasCaitiff()*/
+      disciplinas.innerHTML = "";
+
+      repartido = 0;
+      resultado.innerHTML =
+        "<br><br>Reparte " + experiencia + " puntos en disciplinas.";
+      contadorRestantes.innerHTML = "<br>Te quedan " + restantes + " puntos";
+
+      //...................
+      let contador = 0;
+
+      nuevaConbinacion.forEach((item) => {
+        contador++;
+        labelDisci = document.createElement("label");
+        nivelDis = document.createElement("input");
+        nivelDis.value = 0;
+        disciplinas.append(labelDisci);
+        disciplinas.append(nivelDis);
+        labelDisci.innerHTML += "<br>-" + item + "<br>";
+        nivelDis.name = "disciplinas[" + item + "]"; //arrProp;"d" + contador
+        nivelDis.type = "number";
+      });
+
+      inputDisci = document.querySelectorAll("input[type='number']");
+      clanMostrado = true;
+      //...................
+    }
+
+    function mostrarTodasDisciplinas() {
+      nuevaConbinacion.clear(); //-- Vaciar el conjunto//Nuevo codigo
+      let lista_disciplinas = Object.keys(lista_disciplinasEnClanes);
+      lista_disciplinas.forEach((item) => {
+        let labelDisci = document.createElement("label");
+        labelDisci.innerHTML = item + "<br>";
+        // checkDisci = document.createElement("input[type='checkbox']");Al crear se añade el tipo despues
+        let checkDisci = document.createElement("input");
+        checkDisci.type = "checkbox";
+        checkDisci.value = item;
+
+        disciplinas.append(checkDisci, labelDisci);
+      });
+
+      confirmarBoton = document.createElement("button");
+      confirmarBoton.addEventListener("click", mostrarDisciplinasCaitiff);
+      disciplinas.append(confirmarBoton);
+      // let divBoton = document.createElement("div");
+      // divBoton.append(confirmarBoton);
+      // disciplinas.append(divBoton);
+      disciplinas.addEventListener("change", guardarDisciplinasCaitiff);
+      confirmarBoton.value = "confirmar";
+      confirmarBoton.name = "confirmar";
+      confirmarBoton.innerHTML = "confirmar";
+      confirmarBoton.type = "button";
+    }
+
+    function guardarDisciplinasCaitiff(e) {
+      //Cada vez haya change en el div disciplinas, colocara un en ese Set solo el valor de aquellos checkbox seleccionados
+      if (e) {
+        //Con esto se consigue pero luego no reparte los puntos correctamente
+        if (nuevaConbinacion.size <= 2) {
+          listaCheckbox = document.querySelectorAll("input[type='checkbox']");
+          listaCheckbox.forEach((item) => {
+            if (item.checked == true) {
+              nuevaConbinacion.add(item.value);
+            } else if (item.checked == false) {
+              //Cuando deselecciono un checkbox
+              nuevaConbinacion.delete(item.value);
+            }
+          });
+          //---De aqui para abajo esta el problema principalmente.
+        } else if (nuevaConbinacion.size > 2) {
+          if (e.target.tagName != "BUTTON" && e.target.checked == true) {
+            nuevaConbinacion.delete(e.target.value);
+            e.target.checked = false;
+            alert("Demasiadas disciplinas.");
+            alert(e.target.value + " no se incluira.");
+          } else if (e.target.checked == false) {
+            //Cuando deselecciono un checkbox
+            nuevaConbinacion.delete(e.target.value);
+          }
+        }
+      }
+    }
+
+    function guardarDisciplinasCaitiff2() {
+      //Cada vez haya change en el div disciplinas, colocara un en ese Set solo el valor de aquellos checkbox seleccionados
+      if (nuevaConbinacion.size <= 2) {
+        listaCheckbox = document.querySelectorAll("input[type='checkbox']");
+        listaCheckbox.forEach((item) => {
+          if (item.checked == true) {
+            nuevaConbinacion.add(item.value);
+          } else if (item.checked == false) {
+            //Cuando deselecciono un checkbox
+            nuevaConbinacion.delete(item.value);
+          }
+        });
+        //---De aqui para abajo esta el problema principalmente.
+      } else if (nuevaConbinacion.size > 2) {
+        alert("Demasiadas disciplinas.");
+        listaCheckbox = document.querySelectorAll("input[type='checkbox']");
+        listaCheckbox.forEach((item) => {
+          if (item.checked == true) {
+            // alert(item.value + " sera eliminado.");
+            nuevaConbinacion.delete(item.value);
+            item.checked = false;
+          }
+        });
+      }
+    }
+
+    function limitarA3() {
+      if (nuevaConbinacion >= 3) {
+        alert("Demasiadas disciplinas.");
+      }
+      // listaCheckbox = [];
+    }
+    function condicionesCampos() {
+      repartido = 0;
+      inputDisci.forEach((item) => {
+        repartido += Number(item.value);
+      });
+      if (repartido > experiencia) {
+        alert("Maximo " + experiencia + " puntos en total");
+        repartido -= document.activeElement.value;
+        document.activeElement.value -= document.activeElement.value;
+      }
+
+      restantes = Number(experiencia - repartido);
+      contadorRestantes.innerHTML = "Te quedan [" + restantes + "] puntos<br>";
+    }
+
+    function edad() {
+      if (radiolista[0].checked == true) {
+        experiencia = 5;
+        // repartido = 0;
+        if (clanMostrado == true) {
+          edadLimpiar();
+        }
+      } else if (radiolista[1].checked == true) {
+        experiencia = 7;
+        // repartido = 0;
+        if (clanMostrado == true) {
+          edadLimpiar();
+        }
+      } else if (radiolista[2].checked == true) {
+        experiencia = 9;
+        // repartido = 0;
+        if (clanMostrado == true) {
+          edadLimpiar();
+        }
+      }
+    }
+
+    function edadLimpiar() {
+      if (repartido > experiencia) {
+        /*Cuando cambias a una edad que otorga menos
+        experiencia de la que ya has repartido se reinicia*/
+        inputDisci.forEach((item) => {
+          restantes = 0;
+          repartido = 0;
+          item.value = Number(0);
+        });
+      }
+      restantes = Number(experiencia - repartido);
+      contadorRestantes.innerHTML = "Te quedan [" + restantes + "] puntos<br>";
+      resultado.innerHTML =
+        "<br>Reparte " + experiencia + " puntos en disciplinas.";
+    }
+    //---Enviar Formulario--------------------------------------------------------------------
+
+    //............................................
+  </script>
+</html>
